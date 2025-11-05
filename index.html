@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="it">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <title>Buzzurs – Timeline</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka+One&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-1: #fff8fb;
+            --bg-2: #fffef6;
+            --accent: #ff4d6d;
+            --muted: #6b6b6b;
+            --line: #ff9ac9;
+            --card: #ffffff;
+        }
+        
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+        
+        html, body {
+            height: 100%;
+            overflow-x: hidden;
+        }
+        
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            background: radial-gradient(800px 220px at 10% 10%, #ffd6f0 0%, transparent 8%), 
+                        linear-gradient(180deg, var(--bg-1), var(--bg-2));
+            background-attachment: fixed;
+            color: #111;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            align-items: center;
+        }
+        
+        .container {
+            width: 100%;
+            max-width: 1100px;
+        }
+        
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .brand {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+        }
+        
+        .logo {
+            width: 56px;
+            height: 56px;
+            border-radius: 14px;
+            display: grid;
+            place-items: center;
+            font-family: 'Fredoka One';
+            font-size: 18px;
+            color: white;
+            background: linear-gradient(135deg, #ffb347, #ff4d6d);
+            box-shadow: 0 8px 24px rgba(255,77,109,0.12);
+            flex-shrink: 0;
+        }
+        
+        .title {
+            margin: 0;
+            font-size: 20px;
+        }
+        
+        .lead {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.4;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        
+        .btn {
+            padding: 12px 16px;
+            border-radius: 12px;
+            border: 0;
+            background: var(--accent);
+            color: #fff;
+            font-weight: 600;
+            font-size: 14px;
+            cursor: pointer;
+            box-shadow: 0 8px 24px rgba(255,77,109,0.14);
+            transition: transform 0.2s, box-shadow 0.2s;
+            min-height: 44px;
+            touch-action: manipulation;
+        }
+        
+        .btn:active {
+            transform: scale(0.95);
+        }
+        
+        .linkGhost {
+            background: linear-gradient(135deg, #5b21b6, #8b5cf6);
+            color: #fff;
+            padding: 10px 14px;
+            border-radius: 10px;
+            text-decoration: none;
+            box-shadow: 0 8px 20px rgba(91,33,182,0.12);
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-block;
+            min-height: 44px;
+            line-height: 24px;
+            touch-action: manipulation;
+            transition: transform 0.2s;
+        }
+        
+        .linkGhost:active {
+            transform: scale(0.95);
+        }
+
+        /* TIMELINE */
+        .timeline {
+            position: relative;
+            padding: 28px 0;
+        }
+        
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            top: 12px;
+            bottom: 12px;
+            width: 6px;
+            border-radius: 6px;
+            background: linear-gradient(180deg, #ffd6f0, #ffecd2);
+            box-shadow: 0 12px 30px rgba(11,15,35,0.06);
+        }
+
+        .event {
+            position: relative;
+            width: 50%;
+            padding: 12px 20px;
+            padding-top: 40px;
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            min-height: 120px;
+        }
+        
+        .event.left {
+            left: 0;
+            text-align: right;
+            justify-content: flex-end;
+        }
+        
+        .event.right {
+            left: 50%;
+        }
+
+        /* Nuvoletta emoji sulla timeline */
+        .emoji-bubble {
+            position: absolute;
+            left: 50%;
+            top: 0;
+            transform: translateX(-50%);
+            width: 52px;
+            height: 52px;
+            background: linear-gradient(135deg, #ffffff, #fffef8);
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-size: 26px;
+            z-index: 6;
+            box-shadow: 0 8px 24px rgba(11,15,35,0.12),
+                        0 0 0 4px #fff,
+                        0 0 0 6px rgba(255,77,109,0.15);
+            transition: transform 0.3s ease;
+        }
+        
+        .emoji-bubble:hover {
+            transform: translateX(-50%) scale(1.1);
+        }
+
+        /* Card con effetto scotch */
+        .card {
+            background: var(--card);
+            padding: 18px 20px;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(11,15,35,0.08);
+            max-width: 480px;
+            display: inline-block;
+            position: relative;
+            transition: transform .28s cubic-bezier(.2,.9,.2,1), box-shadow .28s;
+            cursor: pointer;
+            touch-action: manipulation;
+        }
+        
+        /* Effetto scotch - nastro adesivo semi-trasparente */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: -8px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 70px;
+            height: 24px;
+            background: linear-gradient(180deg, 
+                rgba(255,255,255,0.6) 0%,
+                rgba(255,255,255,0.4) 50%,
+                rgba(255,255,255,0.6) 100%);
+            border-left: 1px solid rgba(200,200,200,0.3);
+            border-right: 1px solid rgba(200,200,200,0.3);
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+            border-radius: 2px;
+            pointer-events: none;
+        }
+        
+        .card:active {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px rgba(11,15,35,0.14);
+        }
+        
+        .card.copying {
+            animation: pulse 0.3s ease;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .q {
+            font-family: 'Fredoka One', cursive;
+            font-size: 16px;
+            margin-bottom: 10px;
+            line-height: 1.5;
+            word-wrap: break-word;
+        }
+        
+        .meta {
+            font-size: 13px;
+            color: var(--muted);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            align-items: center;
+        }
+        
+        .tag {
+            display: inline-block;
+            padding: 4px 10px;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #fff, #fffef8);
+            font-size: 12px;
+            white-space: nowrap;
+        }
+
+        /* Responsive: stack vertically on mobile */
+        @media (max-width: 768px) {
+            .event {
+                width: 100% !important;
+                left: 0 !important;
+                text-align: left;
+                padding-left: 52px !important;
+                padding-right: 16px;
+                padding-top: 12px !important;
+                justify-content: flex-start;
+            }
+            
+            .timeline::before {
+                left: 20px;
+                width: 4px;
+            }
+            
+            .emoji-bubble {
+                left: 20px;
+                top: 50%;
+                transform: translateX(0) translateY(-50%);
+                width: 44px;
+                height: 44px;
+                font-size: 22px;
+            }
+            
+            .emoji-bubble:hover {
+                transform: translateX(0) translateY(-50%) scale(1.1);
+            }
+            
+            .card {
+                max-width: 100%;
+            }
+            
+            .title {
+                font-size: 18px;
+            }
+            
+            .lead {
+                font-size: 11px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            body {
+                padding: 12px;
+            }
+            
+            .logo {
+                width: 48px;
+                height: 48px;
+                font-size: 16px;
+            }
+            
+            .q {
+                font-size: 15px;
+            }
+            
+            .btn {
+                font-size: 13px;
+                padding: 10px 14px;
+            }
+            
+            .emoji-bubble {
+                width: 40px;
+                height: 40px;
+                font-size: 20px;
+            }
+            
+            .card::before {
+                width: 60px;
+                height: 20px;
+            }
+        }
+
+        /* utility */
+        .hint {
+            font-size: 12px;
+            color: var(--muted);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .small {
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        /* subtle entrance animation */
+        @keyframes popIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px) scale(.98);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+        
+        .event {
+            animation: popIn .45s ease both;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--muted);
+        }
+        
+        .empty-state h2 {
+            font-size: 20px;
+            margin-bottom: 8px;
+        }
+        
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #111;
+            color: #fff;
+            padding: 12px 20px;
+            border-radius: 10px;
+            font-size: 14px;
+            opacity: 0;
+            transition: opacity 0.3s;
+            z-index: 1000;
+            pointer-events: none;
+            max-width: 90%;
+        }
+        
+        .toast.show {
+            opacity: 1;
+        }
+        
+        footer {
+            width: 100%;
+            max-width: 1100px;
+            text-align: center;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 12px;
+            padding: 0 16px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container header">
+        <div class="brand">
+            <div class="logo">Bz</div>
+            <div>
+                <h1 class="title">Buzzurs – Timeline</h1>
+                <div class="lead">Solo visualizzazione • Tocca per copiare</div>
+            </div>
+        </div>
+        <div class="controls">
+            <a class="linkGhost" href="admin.html">Pannello Admin</a>
+        </div>
+    </div>
+
+    <div class="container">
+        <main>
+            <section class="timeline" id="timeline"></section>
+            <div class="hint">
+                <span>💡 Tocca un evento per copiarlo</span>
+                <button id="refresh" class="btn" style="background:#ff8fb0">Aggiorna</button>
+            </div>
+        </main>
+    </div>
+
+    <footer>
+        Buzzurs • Timeline generata localmente • Ottimizzata per mobile
+    </footer>
+    
+    <div id="toast" class="toast"></div>
+
+    <script>
+        const KEY = 'buzzurs_quotes_v1';
+        const timeline = document.getElementById('timeline');
+        const refresh = document.getElementById('refresh');
+        const toast = document.getElementById('toast');
+
+        function loadQuotes() {
+            try {
+                const raw = localStorage.getItem(KEY);
+                if (!raw) return [];
+                const arr = JSON.parse(raw);
+                return Array.isArray(arr) ? arr : [];
+            } catch (e) {
+                console.error('Error loading quotes:', e);
+                return [];
+            }
+        }
+
+        function fmtDate(ts) {
+            if (!ts) return '';
+            const d = new Date(ts);
+            return d.toLocaleDateString('it-IT', {
+                day: '2-digit',
+                month: 'short',
+                year: 'numeric'
+            });
+        }
+
+        function showToast(msg) {
+            toast.textContent = msg;
+            toast.classList.add('show');
+            setTimeout(() => {
+                toast.classList.remove('show');
+            }, 2000);
+        }
+
+        function copyToClipboard(text, card) {
+            if (!navigator.clipboard) {
+                const textArea = document.createElement('textarea');
+                textArea.value = text;
+                textArea.style.position = 'fixed';
+                textArea.style.left = '-999999px';
+                document.body.appendChild(textArea);
+                textArea.select();
+                try {
+                    document.execCommand('copy');
+                    showToast('Copiato negli appunti!');
+                    card.classList.add('copying');
+                    setTimeout(() => card.classList.remove('copying'), 300);
+                } catch (err) {
+                    showToast('Errore durante la copia');
+                }
+                document.body.removeChild(textArea);
+                return;
+            }
+
+            navigator.clipboard.writeText(text).then(() => {
+                showToast('Copiato negli appunti!');
+                card.classList.add('copying');
+                setTimeout(() => card.classList.remove('copying'), 300);
+            }).catch(() => {
+                showToast('Errore durante la copia');
+            });
+        }
+
+        // Genera rotazione casuale per effetto scotch
+        function getRandomRotation() {
+            const rotations = [-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2];
+            return rotations[Math.floor(Math.random() * rotations.length)];
+        }
+
+        function createEventNode(q, i) {
+            const side = (i % 2 === 0) ? 'left' : 'right';
+            const ev = document.createElement('div');
+            ev.className = 'event ' + side;
+            ev.style.animationDelay = (i * 0.05) + 's';
+
+            // Nuvoletta emoji al centro
+            const bubble = document.createElement('div');
+            bubble.className = 'emoji-bubble';
+            bubble.textContent = q.emoji || '💭';
+
+            const card = document.createElement('div');
+            card.className = 'card';
+            
+            // Applica rotazione casuale per effetto scotch
+            const rotation = getRandomRotation();
+            card.style.transform = `rotate(${rotation}deg)`;
+            
+            const qText = document.createElement('div');
+            qText.className = 'q';
+            qText.textContent = q.text || '';
+
+            const meta = document.createElement('div');
+            meta.className = 'meta';
+            
+            const dateSpan = document.createElement('span');
+            dateSpan.className = 'tag';
+            dateSpan.textContent = fmtDate(q.timestamp);
+            meta.appendChild(dateSpan);
+
+            if (q.author) {
+                const authorSpan = document.createElement('span');
+                authorSpan.textContent = q.author;
+                meta.appendChild(authorSpan);
+            }
+
+            card.appendChild(qText);
+            card.appendChild(meta);
+
+            // Single tap to copy
+            card.addEventListener('click', () => {
+                copyToClipboard(q.text, card);
+            });
+
+            ev.appendChild(card);
+            ev.appendChild(bubble);
+
+            return ev;
+        }
+
+        function render() {
+            timeline.innerHTML = '';
+            const quotes = loadQuotes();
+            
+            if (quotes.length === 0) {
+                const empty = document.createElement('div');
+                empty.className = 'empty-state';
+                empty.innerHTML = '<h2>Nessun evento ancora</h2><p>Vai al Pannello Admin per aggiungere il primo evento alla timeline!</p>';
+                timeline.appendChild(empty);
+                return;
+            }
+
+            // Sort by timestamp (newest first)
+            quotes.sort((a, b) => (b.timestamp || 0) - (a.timestamp || 0));
+
+            quotes.forEach((q, i) => {
+                timeline.appendChild(createEventNode(q, i));
+            });
+        }
+
+        refresh.addEventListener('click', () => {
+            render();
+            showToast('Timeline aggiornata!');
+        });
+
+        // Initial render
+        render();
+
+        // Auto-refresh when page becomes visible
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) {
+                render();
+            }
+        });
+    </script>
+</body>
+</html>
