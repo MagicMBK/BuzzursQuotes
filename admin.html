@@ -312,7 +312,9 @@
 
 <div class="container header">
     <div class="brand">
-        <div class="logo">Bz</div>
+        <div class="logo">
+            <img src="/Logo.jpg" alt="">
+        </div>
         <div>
             <h1 class="title">Buzzurs – Admin</h1>
             <div class="lead">Gestisci eventi della timeline</div>
@@ -386,7 +388,6 @@ loginBtn.addEventListener("click", () => {
 });
 
 // --- FUNZIONI PANNELLO ADMIN ---
-const KEY = 'buzzurs_quotes_v1';
 const form = document.getElementById('eventForm');
 const eventsList = document.getElementById('eventsList');
 const toast = document.getElementById('toast');
@@ -396,21 +397,123 @@ const textInput = document.getElementById('text');
 const authorInput = document.getElementById('author');
 const dateInput = document.getElementById('date');
 
-function loadQuotes(){try{const raw=localStorage.getItem(KEY);if(!raw)return[];const arr=JSON.parse(raw);return Array.isArray(arr)?arr:[]}catch(e){showToast('Errore nel caricamento dei dati');return[]}}
-function saveQuotes(q){try{localStorage.setItem(KEY,JSON.stringify(q));return true}catch(e){showToast('Errore nel salvataggio dei dati');return false}}
+// --- API FILE ---
+async function loadQuotes() {
+    try {
+        const res = await fetch('api/save.php');
+        const data = await res.json();
+        return Array.isArray(data) ? data : [];
+    } catch (e) {
+        console.error('Errore nel caricamento dei dati', e);
+        showToast('Errore nel caricamento');
+        return [];
+    }
+}
+
+async function saveQuotes(quotes) {
+    try {
+        const res = await fetch('api/save.php', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(quotes)
+        });
+        const data = await res.json();
+        if (data.status === 'ok') return true;
+        else throw new Error(data.message || 'Errore salvataggio');
+    } catch (e) {
+        console.error('Errore nel salvataggio', e);
+        showToast('❌ Errore nel salvataggio!');
+        return false;
+    }
+}
+
+// --- UTILITY ---
 function showToast(m){toast.textContent=m;toast.classList.add('show');setTimeout(()=>toast.classList.remove('show'),2500)}
 function fmtDate(ts){if(!ts)return'Data non specificata';const d=new Date(ts);return d.toLocaleDateString('it-IT',{day:'2-digit',month:'long',year:'numeric'})}
 function generateId(){return Date.now()+'_'+Math.random().toString(36).substr(2,9)}
 
-emojiButtons.forEach(btn=>{btn.addEventListener('click',()=>{emojiInput.value=btn.dataset.emoji;emojiButtons.forEach(b=>b.classList.remove('selected'));btn.classList.add('selected')})});
+// --- EMOJI PICKER ---
+emojiButtons.forEach(btn=>{
+    btn.addEventListener('click',()=>{
+        emojiInput.value=btn.dataset.emoji;
+        emojiButtons.forEach(b=>b.classList.remove('selected'));
+        btn.classList.add('selected');
+    });
+});
 emojiInput.addEventListener('input',()=>emojiButtons.forEach(b=>b.classList.remove('selected')));
 
-form.addEventListener('submit',e=>{e.preventDefault();const text=textInput.value.trim();const author=authorInput.value.trim();const emoji=emojiInput.value.trim();const dateValue=dateInput.value;if(!text){showToast("Inserisci il testo dell'evento!");textInput.focus();return}if(!emoji){showToast("Seleziona un'emoji!");emojiInput.focus();return}const timestamp=dateValue?new Date(dateValue).getTime():Date.now();const newEvent={id:generateId(),text:text,author:author||null,emoji:emoji,timestamp:timestamp};const quotes=loadQuotes();quotes.push(newEvent);if(saveQuotes(quotes)){form.reset();emojiButtons.forEach(b=>b.classList.remove('selected'));dateInput.valueAsDate=new Date();renderList();showToast('✅ Evento aggiunto con successo!');window.scrollTo({top:0,behavior:'smooth'})}});
+// --- AGGIUNTA EVENTO ---
+form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const text=textInput.value.trim();
+    const author=authorInput.value.trim();
+    const emoji=emojiInput.value.trim();
+    const dateValue=dateInput.value;
 
-function deleteEvent(id){const quotes=loadQuotes();const event=quotes.find(q=>q.id===id);if(!event)return;if(!confirm(`Sei sicuro di voler eliminare questo evento?\n\n"${event.text}"`))return;const filtered=quotes.filter(q=>q.id!==id);if(saveQuotes(filtered)){renderList();showToast('🗑️ Evento eliminato')}}
-function renderList(){const quotes=loadQuotes();if(quotes.length===0){eventsList.innerHTML='<div class="empty-state"><h3>Nessun evento ancora</h3><p>Aggiungi il primo evento qui sopra!</p></div>';return}quotes.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));eventsList.innerHTML=quotes.map(q=>{const safeText=(q.text||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');const safeAuthor=q.author?`<div class="list-meta">👤 ${q.author}</div>`:'';const safeDate=fmtDate(q.timestamp);return `<div class="list-card"><div class="list-content"><div class="list-text">${q.emoji||''} ${safeText}</div>${safeAuthor}<div class="list-meta">📅 ${safeDate}</div></div><div class="list-actions"><button class="btn btn-danger btn-small" onclick="deleteEvent('${q.id}')">Elimina</button></div></div>`}).join('')}
+    if(!text){showToast("Inserisci il testo dell'evento!");textInput.focus();return}
+    if(!emoji){showToast("Seleziona un'emoji!");emojiInput.focus();return}
+
+    const timestamp=dateValue?new Date(dateValue).getTime():Date.now();
+    const newEvent={id:generateId(),text:text,author:author||null,emoji:emoji,timestamp:timestamp};
+
+    const quotes = await loadQuotes();
+    quotes.push(newEvent);
+    const saved = await saveQuotes(quotes);
+
+    if(saved){
+        form.reset();
+        emojiButtons.forEach(b=>b.classList.remove('selected'));
+        dateInput.valueAsDate=new Date();
+        await renderList();
+        showToast('✅ Evento aggiunto con successo!');
+        window.scrollTo({top:0,behavior:'smooth'});
+    }
+});
+
+// --- ELIMINA EVENTO ---
+async function deleteEvent(id){
+    const quotes = await loadQuotes();
+    const event = quotes.find(q=>q.id===id);
+    if(!event) return;
+    if(!confirm(`Sei sicuro di voler eliminare questo evento?\n\n"${event.text}"`)) return;
+    const filtered = quotes.filter(q=>q.id!==id);
+    const saved = await saveQuotes(filtered);
+    if(saved){
+        await renderList();
+        showToast('🗑️ Evento eliminato');
+    }
+}
+
+// --- RENDER LISTA ---
+async function renderList(){
+    const quotes = await loadQuotes();
+    if(quotes.length===0){
+        eventsList.innerHTML='<div class="empty-state"><h3>Nessun evento ancora</h3><p>Aggiungi il primo evento qui sopra!</p></div>';
+        return;
+    }
+    quotes.sort((a,b)=>(b.timestamp||0)-(a.timestamp||0));
+    eventsList.innerHTML = quotes.map(q=>{
+        const safeText=(q.text||'').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+        const safeAuthor=q.author?`<div class="list-meta">👤 ${q.author}</div>`:'';
+        const safeDate=fmtDate(q.timestamp);
+        return `
+            <div class="list-card">
+                <div class="list-content">
+                    <div class="list-text">${q.emoji||''} ${safeText}</div>
+                    ${safeAuthor}
+                    <div class="list-meta">📅 ${safeDate}</div>
+                </div>
+                <div class="list-actions">
+                    <button class="btn btn-danger btn-small" onclick="deleteEvent('${q.id}')">Elimina</button>
+                </div>
+            </div>`;
+    }).join('');
+}
+
 renderList();
 </script>
+
+
 
 </body>
 </html>
